@@ -324,8 +324,7 @@ fcols = c(F0 = '#EEDD82', F1 = '#96CDCD', F2 = '#EE799F', F3 = '#66CDAA', F4 = '
 fmk = FindAllMarkers(ref, only.pos = TRUE, logfc.threshold = 0.25, min.pct = 0.1, verbose = FALSE); fmk = fmk[fmk$p_val_adj < 0.05, ]
 fgenes = unique(unlist(lapply(split(fmk, as.character(fmk$cluster)), function(d) head(d$gene[order(-d$avg_log2FC)], 100))))
 fcen = sapply(split(colnames(ref), ref$Fibroblast_sub), function(cc) Matrix::rowMeans(GetAssayData(ref, layer = 'data')[fgenes, cc]))
-f2_sig = head(with(fmk[fmk$cluster == 'F2' & fmk$pct.1 >= 0.2, ], gene[order(-avg_log2FC)]), 50)   # scRNA F2 (iCAF) signature: top 50 F2 markers
-fib_sets = list(iCAF_signature = f2_sig)                                                                # GSVA (kcdf = 'none') per fibroblast
+fib_sets = list(iCAF_signature = readRDS('/data_hdd4/yuseong/cancer_aging/analysis/h.github/Fig6/data/6a-c/caf_markers_200.rds')$Inflammatory.CAF)   # iCAF signature: Inflammatory.CAF markers (200 genes), GSVA (kcdf = 'none') per fibroblast
 icaf_genes = c('IL6', 'CXCL1', 'CXCL12', 'CCL2', 'IL11', 'C3', 'HAS1', 'PDGFRA')
 
 fib_prox = function(obj, gsm) {
@@ -365,8 +364,8 @@ fig_fsankey = function(FP, FP_test, title = 'Fibroblast subtypes: proximal vs di
   cp = do.call(rbind, lapply(split(cp, list(cp$sample, cp$group)), function(d) { d$pct = 100 * d$Freq / sum(d$Freq); d$ymax = cumsum(d$pct); d$ymin = d$ymax - d$pct; d }))
   cp = cp[cp$Freq > 0, ]; cp$x = as.numeric(cp$group)
   fl = do.call(rbind, lapply(split(cp, list(cp$sample, cp$subtype), drop = TRUE), function(d) { if (nrow(d) < 2) return(NULL); a = d[d$x == 1, ]; b = d[d$x == 2, ]
-    data.frame(sample = a$sample, subtype = a$subtype, x = c(1 + bw / 2, 2 - bw / 2, 2 - bw / 2, 1 + bw / 2), y = c(a$ymin, b$ymin, b$ymax, a$ymax),
-               ymid = (a$ymin + a$ymax + b$ymin + b$ymax) / 4, ydist = (b$ymin + b$ymax) / 2, big = min(a$pct, b$pct) >= lab_min) }))
+  data.frame(sample = a$sample, subtype = a$subtype, x = c(1 + bw / 2, 2 - bw / 2, 2 - bw / 2, 1 + bw / 2), y = c(a$ymin, b$ymin, b$ymax, a$ymax),
+             ymid = (a$ymin + a$ymax + b$ymin + b$ymax) / 4, ydist = (b$ymin + b$ymax) / 2, big = min(a$pct, b$pct) >= lab_min) }))
   pl = unique(fl[, c('sample', 'subtype', 'ymid', 'ydist', 'big')]); pl = merge(pl, FP_test, by = c('sample', 'subtype'))
   pl$lab = ifelse(pl$p < 0.001, sprintf('p = %.1e', pl$p), sprintf('p = %.3f', pl$p))
   pl$lab = ifelse(pl$big, pl$lab, paste0(pl$subtype, ' ', pl$lab))
@@ -407,3 +406,4 @@ dev.off()
 pdf("figures/FigS7e_Border_iCAF_sankey.pdf", width = 8, height = 6)
 fig_fsankey(FB, FB_test, title = paste0('Fibroblast subtypes: band (0-', W, ' um outside tumor edge) vs other'))
 dev.off()
+
